@@ -787,9 +787,8 @@ class Robot(USDObject, GymObservable):
 
         return gym.spaces.Box(
             shape=(self.action_dim,),
-            # (with the torch controller backend the limits live on og.sim.device, which may be CUDA)
-            low=th.cat([x.cpu() for x in low]).numpy(),
-            high=th.cat([x.cpu() for x in high]).numpy(),
+            low=th.cat(low).cpu().numpy(),
+            high=th.cat(high).cpu().numpy(),
             dtype=NumpyTypes.FLOAT32,
         )
 

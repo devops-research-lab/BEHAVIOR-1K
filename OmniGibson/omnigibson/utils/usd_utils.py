@@ -711,8 +711,7 @@ class RigidBodyViewAPI:
             for abs_path in list(cls._RIGID_BODY_VIEW.prim_paths):
                 cls._PATH_TO_IDX[abs_path] = len(cls._PATH_TO_IDX)
                 cls._IDX_TO_PATH.append(abs_path)
-            # (on the GPU pipeline PhysX returns CUDA tensors; the poses here only seed the pinned CPU buffer below)
-            poses_list.append(cls._RIGID_BODY_VIEW.get_transforms().cpu().clone())
+            poses_list.append(cls._RIGID_BODY_VIEW.get_transforms().clone())
 
         # Add physx_untracked kinematic links and remember each registered link object so
         # we can pull its wp.Mesh after _PATH_TO_IDX is finalized below.
@@ -743,12 +742,12 @@ class RigidBodyViewAPI:
                         else:
                             pos, quat_xyzw = link.get_position_orientation()
                             pose = th.cat([pos, quat_xyzw]).unsqueeze(0)
-                        poses_list.append(pose.cpu())
+                        poses_list.append(pose.to(poses_list[0].device))
 
                     if abs_path in cls._PATH_TO_IDX:
                         link_by_idx[cls._PATH_TO_IDX[abs_path]] = link
 
-        initial_poses = th.cat(poses_list, dim=0).contiguous()  # (N, 7) torch CPU, used only to seed
+        initial_poses = th.cat(poses_list, dim=0).contiguous()  # Used only to seed the pinned poses below.
         N = initial_poses.shape[0]
         cls.POSES = wp.empty(shape=(N, 7), dtype=wp.float32, device="cpu", pinned=True)
         cls.POSES_GPU = wp.zeros(shape=(N, 7), dtype=wp.float32, device="cuda")
